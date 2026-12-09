@@ -1,5 +1,6 @@
 * { box-sizing: border-box; }
 
+/* Общие цвета и оформление приложения. */
 :root {
   font: 16px/1.5 "Segoe UI", system-ui, sans-serif;
   color: #141d42;
@@ -79,6 +80,7 @@ h2 { font-size: 1.32rem; line-height: 1.22; letter-spacing: -.025em; }
 .card-symbol span { position: absolute; width: 24px; height: 19px; left: 14px; top: 14px; border: 2px solid #bd4215; border-radius: 4px; transform: rotate(-10deg); }
 .card-symbol span + span { left: 19px; top: 22px; background: #fff9f5; transform: rotate(8deg); }
 
+/* Группы кнопок переносятся на следующую строку, когда не хватает места. */
 .actions { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
 .primary, .secondary, .remember, .missed, .text-button {
   border-radius: 10px; border: 1px solid transparent; padding: 10px 15px; min-height: 44px;
@@ -129,6 +131,7 @@ progress::-moz-progress-bar { background: #e9602d; }
 .answer-label { color: #395795; font-weight: 680; margin-bottom: 3px; }
 #study-answer, .item-answer, #study-question, .item-question { white-space: pre-wrap; }
 
+/* Форма редактора, поиск и карточки в списке. */
 .cards-heading { display: flex; align-items: end; justify-content: space-between; gap: 15px; }
 .form-panel { display: grid; gap: 9px; margin-bottom: 21px; max-width: 680px; }
 .form-panel h2 { margin-bottom: 6px; }
@@ -145,12 +148,15 @@ select { padding-right: 20px; }
 .form-error:empty { display: none; }
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px); gap: 13px; }
 .filters label { margin-bottom: 5px; }
+/* Выбор темы и переключатель перемешивания в тренировке. */
 .practice-filters { margin-bottom: 14px; align-items: end; }
+/* Выбор темы и переключатель перемешивания в тренировке. */
 .practice-filters .shuffle-toggle {
   display: flex; align-items: center; gap: 8px; min-height: 43px; margin: 0;
 }
 /* Чекбокс не наследует размеры полноширинных текстовых полей. */
 .shuffle-toggle input { width: 18px; height: 18px; min-height: 0; margin: 0; flex: none; }
+/* Варианты экзамена и строки разбора остаются читаемыми при длинных ответах. */
 .exam-panel { display: grid; gap: 10px; margin-top: 14px; overflow-wrap: anywhere; }
 .exam-panel > .actions:empty, .exam-panel > .actions:not(:has(button:not([hidden]))) { display: none; }
 #exam-start { justify-self: start; }
@@ -178,16 +184,19 @@ select { padding-right: 20px; }
 #load-screen h1 { font-size: 1.8rem; }
 #load-message { margin: 8px 0 12px; color: var(--muted); }
 
+/* На узком экране основная часть и прогресс располагаются друг под другом. */
 @media (max-width: 760px) {
   .practice-grid { grid-template-columns: 1fr; }
   .study-card { min-height: 282px; }
   .shell { padding-top: 26px; }
 }
+/* На телефоне формы и фильтры занимают одну колонку. */
 @media (max-width: 480px) {
   .topbar-inner, .shell { padding-inline: 15px; }
   .topbar-inner { flex-wrap: wrap; gap: 8px; }
   .tabs { width: 100%; padding-left: 0; border-left: 0; }
   .tabs button { flex: 1; }
+  /* Форма редактора, поиск и карточки в списке. */
   .cards-heading, .footer { align-items: flex-start; flex-direction: column; }
   .filters { grid-template-columns: 1fr; }
   .surface { padding: 18px; }

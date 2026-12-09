@@ -4,6 +4,7 @@ import type { ExamQuestion } from './exam';
 import { shuffle } from './trainer';
 import type { Card } from './types';
 
+// Управляет экраном экзамена и получает актуальную тему из основного интерфейса.
 export function setupExamView(getSelection: () => Card[], hasTopic: () => boolean) {
   let exam: { questions: ExamQuestion[]; answers: string[] } | null = null;
 
@@ -26,6 +27,7 @@ export function setupExamView(getSelection: () => Card[], hasTopic: () => boolea
     element('exam-close').hidden = !exam;
     element('exam-repeat').hidden = true;
 
+    // До начала экзамена показываем условия допуска и число готовых вопросов.
     if (!exam) {
       const coverage = availability.candidates.length + ' из ' + getSelection().length
         + ' карточек с вариантами.';
@@ -39,6 +41,7 @@ export function setupExamView(getSelection: () => Card[], hasTopic: () => boolea
       return;
     }
 
+    // По количеству принятых ответов выбираем текущий вопрос.
     if (question) {
       setText('exam-status', 'Вопрос ' + (exam.answers.length + 1) + ' из ' + exam.questions.length);
       for (const option of question.options) {
@@ -57,6 +60,7 @@ export function setupExamView(getSelection: () => Card[], hasTopic: () => boolea
       return;
     }
 
+    // После последнего ответа показываем итог и разбор каждого вопроса.
     const incorrect = exam.questions.filter((item, index) => item.answer !== exam?.answers[index]);
     setText('exam-status', 'Результат: ' + (exam.questions.length - incorrect.length) + ' из ' + exam.questions.length);
     review.hidden = false;
@@ -91,6 +95,7 @@ export function setupExamView(getSelection: () => Card[], hasTopic: () => boolea
     renderExam();
     element('exam-title').focus();
   });
+  // Новый проход включает только ошибки завершённого экзамена.
   element('exam-repeat').addEventListener('click', () => {
     if (!exam || exam.answers.length !== exam.questions.length) return;
     const missed = exam.questions.filter((item, index) => item.answer !== exam?.answers[index]);

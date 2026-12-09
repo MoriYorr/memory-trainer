@@ -1,3 +1,4 @@
+// Точка входа. Здесь хранится состояние приложения и связываются DOM, тренировка и хранилище.
 import './style.css';
 import { createDemoCards } from './demo';
 import { createCardStorage } from './storage';
@@ -7,6 +8,7 @@ import { setupExamView } from './exam-view';
 import { setupExchangeView } from './exchange-view';
 import type { Card, CardStatus, LoadState, Mode, Rating, Session } from './types';
 
+// Передаём операции localStorage через адаптер, чтобы модуль хранения можно было тестировать отдельно.
 const store = createCardStorage({
   getItem: key => localStorage.getItem(key),
   setItem: (key, value) => localStorage.setItem(key, value),
@@ -29,6 +31,7 @@ const cardTemplate = element<HTMLTemplateElement>('card-template');
 const navPractice = element<HTMLButtonElement>('nav-practice');
 const navCards = element<HTMLButtonElement>('nav-cards');
 
+// Коллекция хранится отдельно от состояния текущего экрана, формы и тренировки.
 let cards: Card[] = [];
 let loadState: LoadState = { status: 'loading' };
 let page: 'practice' | 'cards' = 'practice';
@@ -47,10 +50,12 @@ function topicKey(topic: string): string {
   return 'topic:' + normalize(topic);
 }
 
+// Оба режима тренировки используют один и тот же выбор темы.
 function selectedCards(key: string): Card[] {
   return key === ALL_TOPICS ? cards : cards.filter(card => topicKey(card.topic) === key);
 }
 
+// При обновлении счётчиков восстанавливаем выбранную тему, если в ней ещё есть карточки.
 function renderTopics(select: HTMLSelectElement): void {
   const selected = select.value;
   const topics = new Map<string, string>();
@@ -68,6 +73,7 @@ function renderTopics(select: HTMLSelectElement): void {
   if (topics.has(selected)) select.value = selected;
 }
 
+// Общее уведомление используется для операций вне формы. Ошибки полей выводятся рядом с формой.
 function showNotice(message: string, isError = false): void {
   const notice = element('notice');
   notice.textContent = message;
@@ -109,11 +115,13 @@ function saveCards(next: Card[]): boolean {
   }
 }
 
+// Перерисовываем выбранный раздел, сохраняя активную тренировку при переходе между вкладками.
 function switchPage(next: 'practice' | 'cards'): void {
   page = next;
   render();
 }
 
+// Создаём новую очередь для выбранной темы или списка вопросов на повтор.
 function start(mode: Mode, selection = selectedCards(practiceTopic.value)): void {
   const next = createSession(selection, mode, randomize.checked);
   if (next.remaining.length === 0) return;
@@ -124,10 +132,12 @@ function start(mode: Mode, selection = selectedCards(practiceTopic.value)): void
   element('reveal-answer').focus();
 }
 
+// Очередь хранит ID, поэтому отображается актуальная версия карточки из коллекции.
 function currentCard(): Card | undefined {
   return cards.find(card => card.id === session?.remaining[0]);
 }
 
+// Принимаем оценку после раскрытия ответа и сначала сохраняем изменённую карточку.
 function rate(rating: Rating): void {
   const card = currentCard();
   if (!session || !card || !answerRevealed) return;
@@ -145,6 +155,7 @@ function rate(rating: Rating): void {
   element(session.remaining.length ? 'reveal-answer' : 'result-all').focus();
 }
 
+// Обновляем прогресс темы и показываем один из трёх этапов тренировки.
 function renderPractice(): void {
   renderTopics(practiceTopic);
   const progress = getProgress(selectedCards(practiceTopic.value));
@@ -194,6 +205,7 @@ function renderPractice(): void {
   }
 }
 
+// Для редактирования заполняем поля из карточки, для создания открываем пустую форму.
 function openForm(card?: Card): void {
   editingId = card?.id;
   setText('form-title', card ? 'Редактировать карточку' : 'Новая карточка');
@@ -208,6 +220,7 @@ function openForm(card?: Card): void {
   questionInput.focus();
 }
 
+// Сбрасываем ID редактируемой карточки, поля и сообщение об ошибке.
 function closeForm(): void {
   editingId = undefined;
   form.reset();
@@ -228,10 +241,12 @@ function removeCard(card: Card): void {
   render();
 }
 
+// Сначала выбираем тему, затем применяем поисковый запрос и фильтр по статусу.
 function renderList(): void {
   const filter = filterInput.value as CardStatus | 'all';
   renderTopics(libraryTopic);
   const visible = findCards(selectedCards(libraryTopic.value), searchInput.value, filter);
+  // Собираем карточки вне страницы и обновляем список одним действием.
   const items = document.createDocumentFragment();
 
   for (const card of visible) {
@@ -255,6 +270,7 @@ function renderList(): void {
   else setText('list-summary', 'Показано ' + visible.length + ' из ' + cards.length);
 }
 
+// На время загрузки и при ошибке скрываем рабочие разделы. После загрузки показываем текущий раздел.
 function render(): void {
   const ready = loadState.status === 'ready';
   element('app').hidden = !ready;
@@ -283,6 +299,7 @@ function render(): void {
   else renderList();
 }
 
+// Перед записью проверяем форму. При редактировании сохраняется ID, при создании генерируется новый.
 form.addEventListener('submit', event => {
   event.preventDefault();
   setText('form-error', '');
@@ -306,6 +323,7 @@ form.addEventListener('submit', event => {
   }
 });
 
+// Навигация, форма и фильтры списка.
 navPractice.addEventListener('click', () => switchPage('practice'));
 navCards.addEventListener('click', () => switchPage('cards'));
 element('start-add').addEventListener('click', () => { switchPage('cards'); openForm(); });
@@ -313,10 +331,12 @@ element('add-card').addEventListener('click', () => openForm());
 element('cancel-form').addEventListener('click', () => { closeForm(); element('add-card').focus(); });
 searchInput.addEventListener('input', renderList);
 filterInput.addEventListener('change', renderList);
+// Начало тренировки и повтор по выбранной теме.
 element('start-all').addEventListener('click', () => start('all'));
 element('start-difficult').addEventListener('click', () => start('difficult'));
 element('result-all').addEventListener('click', () => start('all'));
 element('result-difficult').addEventListener('click', () => start('difficult'));
+// После раскрытия переносим фокус на оценку, чтобы тренировку можно было проходить с клавиатуры.
 element('reveal-answer').addEventListener('click', () => {
   answerRevealed = true;
   renderPractice();
@@ -324,6 +344,7 @@ element('reveal-answer').addEventListener('click', () => {
 });
 element('rate-remembered').addEventListener('click', () => rate('remembered'));
 element('rate-missed').addEventListener('click', () => rate('missed'));
+// Досрочное завершение очищает очередь. Уже записанные оценки сохраняются.
 element('finish').addEventListener('click', () => {
   if (!session) return;
   session.remaining = [];
@@ -331,12 +352,14 @@ element('finish').addEventListener('click', () => {
   renderPractice();
   element('result-all').focus();
 });
+// Повтор и имитация сбоя проходят через тот же путь, что и обычная загрузка.
 element('retry').addEventListener('click', () => { void loadCards(); });
 element('simulate-error').addEventListener('click', () => {
   store.simulateNextFailure();
   void loadCards();
 });
 
+// При смене темы сбрасываем текущие проходы, чтобы вопросы не смешивались между темами.
 practiceTopic.addEventListener('change', () => {
   session = null;
   examView.reset();
@@ -344,12 +367,14 @@ practiceTopic.addEventListener('change', () => {
   renderPractice();
 });
 libraryTopic.addEventListener('change', renderList);
+// Для повтора берём ошибки последнего прохода и пропускаем карточки, которые уже удалены.
 element('repeat-missed').addEventListener('click', () => {
   const missed = session?.missed ?? [];
   start('all', cards.filter(card => missed.includes(card.id)));
 });
 
 
+// Отдельные экраны получают доступ к актуальной подборке через функции, а импорт использует общий путь сохранения.
 const examView = setupExamView(() => selectedCards(practiceTopic.value), () => practiceTopic.value !== ALL_TOPICS);
 setupExchangeView(() => cards, () => selectedCards(libraryTopic.value), saveCards, () => {
   showNotice('');

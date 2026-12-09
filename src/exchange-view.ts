@@ -2,6 +2,7 @@ import { element, setText } from './dom';
 import { exportCards, prepareImport } from './exchange';
 import type { Card } from './types';
 
+// Подключает элементы импорта и экспорта к текущей коллекции и общему способу сохранения.
 export function setupExchangeView(
   getCards: () => Card[],
   getSelection: () => Card[],
@@ -11,6 +12,7 @@ export function setupExchangeView(
   const importFile = element<HTMLInputElement>('import-file');
   let pendingImport: ReturnType<typeof prepareImport> | null = null;
 
+  // Создаём временную ссылку для скачивания JSON и освобождаем URL после запуска скачивания.
   function download(backup: boolean): void {
     const data = exportCards(backup ? getCards() : getSelection(), backup);
     const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
@@ -21,6 +23,7 @@ export function setupExchangeView(
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  // Кнопка подтверждения появляется, если предпросмотр нашёл новые карточки.
   function previewImport(): void {
     const button = element('import-confirm');
     button.hidden = !pendingImport?.added.length;
@@ -35,6 +38,7 @@ export function setupExchangeView(
   let importText = '';
   // Если пользователь выбрал другой файл, игнорируем результат предыдущего чтения.
   let importRequest = 0;
+  // Файл читается асинхронно. На этом этапе показываем результат проверки без записи карточек.
   importFile.addEventListener('change', async () => {
     const request = ++importRequest;
     pendingImport = null;
@@ -53,6 +57,7 @@ export function setupExchangeView(
       setText('import-summary', error instanceof Error ? error.message : 'Не удалось прочитать набор.');
     }
   });
+  // Сохраняем весь проверенный набор за одну операцию после подтверждения.
   element('import-confirm').addEventListener('click', () => {
     if (!pendingImport) return;
     // За время предпросмотра коллекция могла измениться. Сверяем дубликаты повторно.

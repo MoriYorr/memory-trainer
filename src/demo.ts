@@ -1,5 +1,6 @@
 import { createCard } from './trainer';
 
+// Создаём стартовый набор для первого запуска приложения.
 export function createDemoCards() {
   // Одна учебная тема содержит три готовых вопроса для демонстрации экзамена.
   const examples = [

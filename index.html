@@ -8,6 +8,7 @@
   <meta name="description" content="Создавай карточки и повторяй то, что ещё не запомнил.">
 </head>
 <body>
+  <!-- Навигация между тренировкой и карточками. -->
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand"><span class="brand-icon" aria-hidden="true"><i></i></span>Вспомни</div>
@@ -19,6 +20,7 @@
   </header>
 
   <main class="shell">
+    <!-- Ожидание загрузки и повторная попытка при ошибке. -->
     <section id="load-screen" class="surface" aria-live="polite">
       <h1 id="load-title">Загружаем карточки</h1>
       <p id="load-message">Подождите немного.</p>
@@ -28,6 +30,7 @@
     <div id="app" hidden>
       <p id="notice" class="notice" role="status" hidden></p>
 
+      <!-- Выбор темы, тренировка, экзамен и показатели прогресса. -->
       <section id="practice-screen" aria-labelledby="practice-title">
         <div class="page-heading">
           <h1 id="practice-title">Тренировка</h1>
@@ -40,6 +43,7 @@
         </div>
         <div class="practice-grid">
           <div class="study-column">
+            <!-- Настройка и запуск прохода. -->
             <section id="start-panel" class="study-card">
               <div class="card-symbol" aria-hidden="true"><span></span><span></span></div>
               <h2>Что будем повторять?</h2>
@@ -51,6 +55,7 @@
               </div>
             </section>
 
+            <!-- Текущий вопрос, раскрытие ответа и самооценка. -->
             <section id="study-panel" class="study-card active-card" hidden>
               <div class="study-meta"><span id="study-topic" class="topic"></span><span id="study-step"></span></div>
               <progress id="study-progress" value="0" max="1" aria-label="Прогресс тренировки"></progress>
@@ -69,6 +74,7 @@
               </div>
             </section>
 
+            <!-- Итог прохода и варианты повтора. -->
             <section id="result-panel" class="study-card" hidden>
               <h2 id="result-title">Итог тренировки</h2>
               <p id="result-summary"></p>
@@ -78,6 +84,7 @@
                 <button id="result-difficult" class="secondary" type="button">Повторить трудные</button>
               </div>
             </section>
+            <!-- Экран экзамена. Варианты и разбор создаются в exam-view.ts. -->
             <section class="surface exam-panel" aria-labelledby="exam-title">
               <h2 id="exam-title" tabindex="-1">Мини-экзамен</h2>
               <p id="exam-status" role="status"></p>
@@ -112,12 +119,14 @@
         </div>
       </section>
 
+      <!-- Управление коллекцией и обмен наборами JSON. -->
       <section id="cards-screen" aria-labelledby="cards-title" hidden>
         <div class="page-heading cards-heading">
           <div><h1 id="cards-title">Мои карточки</h1><p>Добавляй вопросы и собирай свою подборку.</p></div>
           <button id="add-card" type="button" class="primary">Добавить карточку</button>
         </div>
 
+        <!-- Одна форма используется и для создания, и для редактирования карточки. -->
         <form id="card-form" class="surface form-panel" hidden>
           <h2 id="form-title">Новая карточка</h2>
           <label for="field-question">Вопрос</label>
@@ -174,6 +183,7 @@
     </div>
   </main>
 
+  <!-- Шаблон клонируется для каждой карточки, прошедшей фильтры. -->
   <template id="card-template">
     <article class="surface card-item">
       <div class="item-meta"><span class="item-topic"></span><span class="badge"></span></div>

@@ -1,17 +1,22 @@
+// Правила тренировки и проверки карточек. Эти функции работают с данными без DOM и localStorage.
 import type { Card, CardInput, CardStatus, Mode, Rating, Session } from './types';
 
+// Минимальная серия правильных самооценок для статуса «Выучена».
 export const MASTERY_STREAK = 2;
 
+// Ограничения используются при редактировании, импорте и восстановлении данных.
 export const CARD_LIMITS = {
   question: 160,
   answer: 600,
   topic: 40,
 };
 
+// Поиск и сравнение игнорируют регистр, пробелы по краям и повторяющиеся пробелы внутри.
 export function normalize(text: string): string {
   return text.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
+// Проверяем поля и дубликаты. При редактировании исключаем из сравнения саму карточку.
 export function validateInput(input: CardInput, cards: Card[], editingId?: string): CardInput {
   const clean = {
     question: input.question.trim(),
@@ -31,10 +36,12 @@ export function validateInput(input: CardInput, cards: Card[], editingId?: strin
   return wrongAnswers ? { ...clean, wrongAnswers } : clean;
 }
 
+// Новая карточка начинается без попыток и ошибок.
 export function createCard(input: CardInput, id: string): Card {
   return { ...input, id, attempts: 0, mistakes: 0, streak: 0 };
 }
 
+// Правки темы и вариантов экзамена сохраняют прогресс. При изменении вопроса или ответа прогресс сбрасывается.
 export function editCard(card: Card, input: CardInput): Card {
   if (card.question !== input.question || card.answer !== input.answer) {
     // Новая формулировка требует новой проверки знаний.
@@ -43,6 +50,7 @@ export function editCard(card: Card, input: CardInput): Card {
   return { ...card, ...input, wrongAnswers: input.wrongAnswers };
 }
 
+// Любая оценка увеличивает число попыток. Ошибка увеличивает счётчик ошибок и прерывает серию.
 export function rateCard(card: Card, rating: Rating): Card {
   const remembered = rating === 'remembered';
   return {
@@ -53,12 +61,14 @@ export function rateCard(card: Card, rating: Rating): Card {
   };
 }
 
+// Статус вычисляется из счётчиков. Успешная серия может вывести карточку из трудных.
 export function getCardStatus(card: Card): CardStatus {
   if (card.streak >= MASTERY_STREAK) return 'mastered';
   if (card.mistakes > 0) return 'difficult';
   return card.attempts === 0 ? 'new' : 'learning';
 }
 
+// Считаем показатели для переданной подборки, в том числе для одной темы.
 export function getProgress(cards: Card[]) {
   const mastered = cards.filter(card => getCardStatus(card) === 'mastered').length;
   return {
@@ -80,6 +90,7 @@ export function shuffle<T>(items: T[]): T[] {
   return shuffled;
 }
 
+// Формируем очередь ID. Обычный режим начинает с трудных, специальный включает только их.
 export function createSession(cards: Card[], mode: Mode, randomize = false): Session {
   const difficult = cards.filter(card => getCardStatus(card) === 'difficult');
   const others = mode === 'all' ? cards.filter(card => getCardStatus(card) !== 'difficult') : [];
@@ -88,6 +99,7 @@ export function createSession(cards: Card[], mode: Mode, randomize = false): Ses
   return { remaining: remaining.map(card => card.id), answered: 0, remembered: 0, missed: [] };
 }
 
+// Фильтр по статусу применяется одновременно с поиском по вопросу, ответу и теме.
 export function findCards(cards: Card[], query: string, filter: CardStatus | 'all'): Card[] {
   const search = normalize(query);
   return cards.filter(card => {

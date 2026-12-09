@@ -6,9 +6,11 @@ import type { Card } from './types';
 export function prepareImport(json: string, existing: Card[], createId: () => string) {
   let raw: unknown;
   try { raw = JSON.parse(json); } catch { throw new Error('Файл содержит некорректный JSON.'); }
+  // Обычный набор переносит учебный материал. Версионированная копия может содержать статистику.
   const backup = raw && typeof raw === 'object' && 'version' in raw && raw.version === 1 && 'cards' in raw ? raw : null;
   const records = backup ? backup.cards : raw;
   if (!Array.isArray(records)) throw new Error('В JSON ожидается массив карточек или резервная копия версии 1.');
+  // Запоминаем нормализованные вопросы из коллекции и из уже принятых записей файла.
   const known = new Set(existing.map(card => normalize(card.question)));
   const added: Card[] = [];
   let duplicates = 0;

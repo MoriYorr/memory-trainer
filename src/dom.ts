@@ -5,6 +5,7 @@ export function element<T extends HTMLElement = HTMLElement>(id: string): T {
   return node as T;
 }
 
+// Присваиваем текст через textContent, чтобы введённые пользователем символы отображались как текст.
 export function setText(id: string, value: string | number): void {
   element(id).textContent = String(value);
 }

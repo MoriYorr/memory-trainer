@@ -34,9 +34,9 @@
           <p>Вспомни ответ, открой карточку и оцени себя.</p>
         </div>
 
-        <div class="filters">
+        <div class="filters practice-filters">
           <div><label for="practice-topic">Тема тренировки</label><select id="practice-topic"></select></div>
-          <label><input id="randomize" type="checkbox"> Перемешивать карточки</label>
+          <label class="shuffle-toggle"><input id="randomize" type="checkbox"> Перемешивать карточки</label>
         </div>
         <div class="practice-grid">
           <div class="study-column">
@@ -78,7 +78,7 @@
                 <button id="result-difficult" class="secondary" type="button">Повторить трудные</button>
               </div>
             </section>
-            <section class="surface form-panel" aria-labelledby="exam-title">
+            <section class="surface exam-panel" aria-labelledby="exam-title">
               <h2 id="exam-title" tabindex="-1">Мини-экзамен</h2>
               <p id="exam-status" role="status"></p>
               <button id="exam-start" class="primary" type="button">Начать экзамен</button>

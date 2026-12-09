@@ -1,17 +1,11 @@
 import './style.css';
 import { createDemoCards } from './demo';
 import { createCardStorage } from './storage';
-import { createCard, createSession, editCard, findCards, getCardStatus, getProgress, rateCard, validateInput, normalize, shuffle } from './trainer';
-import { exportCards, prepareImport } from './exchange';
-import { createExam, getExamAvailability, MIN_EXAM_CARDS } from './exam';
-import type { ExamQuestion } from './exam';
+import { createCard, createSession, editCard, findCards, getCardStatus, getProgress, rateCard, validateInput, normalize } from './trainer';
+import { element, setText } from './dom';
+import { setupExamView } from './exam-view';
+import { setupExchangeView } from './exchange-view';
 import type { Card, CardStatus, LoadState, Mode, Rating, Session } from './types';
-
-function element<T extends HTMLElement = HTMLElement>(id: string): T {
-  const node = document.getElementById(id);
-  if (!node) throw new Error('В разметке нет элемента ' + id);
-  return node as T;
-}
 
 const store = createCardStorage({
   getItem: key => localStorage.getItem(key),
@@ -46,10 +40,6 @@ const libraryTopic = element<HTMLSelectElement>('library-topic');
 const randomize = element<HTMLInputElement>('randomize');
 const wrongFirst = element<HTMLTextAreaElement>('wrong-first');
 const wrongSecond = element<HTMLTextAreaElement>('wrong-second');
-const importFile = element<HTMLInputElement>('import-file');
-let pendingImport: ReturnType<typeof prepareImport> | null = null;
-let exam: { questions: ExamQuestion[]; answers: string[] } | null = null;
-
 const ALL_TOPICS = '*';
 
 // Префикс оставляет отдельные значения для всех карточек и карточек без темы.
@@ -78,73 +68,6 @@ function renderTopics(select: HTMLSelectElement): void {
   if (topics.has(selected)) select.value = selected;
 }
 
-// Экзамен ведёт свои ответы в памяти и не меняет статистику самооценки.
-function renderExam(): void {
-  const availability = getExamAvailability(selectedCards(practiceTopic.value));
-  const available = practiceTopic.value !== ALL_TOPICS && availability.ready;
-  const startButton = element<HTMLButtonElement>('exam-start');
-  startButton.hidden = !!exam;
-  startButton.disabled = !available;
-  const question = exam?.questions[exam.answers.length];
-  const title = element('exam-question');
-  title.hidden = !question;
-  title.textContent = question?.question ?? '';
-  const options = element('exam-options');
-  options.replaceChildren();
-  const review = element('exam-review');
-  review.replaceChildren();
-  review.hidden = true;
-  element('exam-close').hidden = !exam;
-  element('exam-repeat').hidden = true;
-
-  if (!exam) {
-    const coverage = availability.candidates.length + ' из ' + selectedCards(practiceTopic.value).length
-      + ' карточек с вариантами.';
-    let message = 'Выбери тему для экзамена.';
-    if (practiceTopic.value !== ALL_TOPICS) {
-      message = coverage;
-      if (availability.remaining) message += ' Осталось выучить: ' + availability.remaining + '.';
-      if (availability.candidates.length < MIN_EXAM_CARDS) message += ' Нужно хотя бы три карточки с вариантами.';
-    }
-    setText('exam-status', message);
-    return;
-  }
-
-  if (question) {
-    setText('exam-status', 'Вопрос ' + (exam.answers.length + 1) + ' из ' + exam.questions.length);
-    for (const option of question.options) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'secondary';
-      button.textContent = option;
-      button.addEventListener('click', () => {
-        if (!exam || exam.questions[exam.answers.length] !== question) return;
-        exam.answers.push(option);
-        renderExam();
-        element(exam.answers.length === exam.questions.length ? 'exam-title' : 'exam-question').focus();
-      });
-      options.append(button);
-    }
-    return;
-  }
-
-  const incorrect = exam.questions.filter((item, index) => item.answer !== exam?.answers[index]);
-  setText('exam-status', 'Результат: ' + (exam.questions.length - incorrect.length) + ' из ' + exam.questions.length);
-  review.hidden = false;
-  exam.questions.forEach((item, index) => {
-    const line = document.createElement('li');
-    const chosen = exam?.answers[index];
-    line.textContent = item.question + ' — правильный ответ: ' + item.answer
-      + (chosen !== item.answer ? '. Твой ответ: ' + chosen : ' ✓');
-    review.append(line);
-  });
-  element('exam-repeat').hidden = incorrect.length === 0;
-}
-
-function setText(id: string, value: string | number): void {
-  element(id).textContent = String(value);
-}
-
 function showNotice(message: string, isError = false): void {
   const notice = element('notice');
   notice.textContent = message;
@@ -152,6 +75,7 @@ function showNotice(message: string, isError = false): void {
   notice.hidden = !message;
 }
 
+// Демо загружается при первом запуске. Сохранённая пустая коллекция остаётся пустой.
 async function loadCards(): Promise<void> {
   loadState = { status: 'loading' };
   render();
@@ -159,7 +83,7 @@ async function loadCards(): Promise<void> {
   try {
     cards = await store.load() ?? createDemoCards();
     session = null;
-    exam = null;
+    examView.reset();
     answerRevealed = false;
     closeForm();
     showNotice('');
@@ -173,6 +97,7 @@ async function loadCards(): Promise<void> {
   render();
 }
 
+// Обновляем коллекцию на экране только после успешной записи в браузер.
 function saveCards(next: Card[]): boolean {
   try {
     store.save(next);
@@ -223,7 +148,7 @@ function rate(rating: Rating): void {
 function renderPractice(): void {
   renderTopics(practiceTopic);
   const progress = getProgress(selectedCards(practiceTopic.value));
-  if (!exam) renderExam();
+  examView.refresh();
   setText('total-cards', progress.total);
   setText('mastered-cards', progress.mastered);
   setText('difficult-cards', progress.difficult);
@@ -290,6 +215,7 @@ function closeForm(): void {
   form.hidden = true;
 }
 
+// После удаления убираем идентификатор из активной очереди тренировки.
 function removeCard(card: Card): void {
   if (!window.confirm('Удалить карточку и её прогресс?')) return;
   if (!saveCards(cards.filter(item => item.id !== card.id))) return;
@@ -413,7 +339,7 @@ element('simulate-error').addEventListener('click', () => {
 
 practiceTopic.addEventListener('change', () => {
   session = null;
-  exam = null;
+  examView.reset();
   answerRevealed = false;
   renderPractice();
 });
@@ -423,81 +349,9 @@ element('repeat-missed').addEventListener('click', () => {
   start('all', cards.filter(card => missed.includes(card.id)));
 });
 
-element('exam-start').addEventListener('click', () => {
-  const availability = getExamAvailability(selectedCards(practiceTopic.value));
-  if (practiceTopic.value === ALL_TOPICS || !availability.ready) return;
-  exam = { questions: createExam(availability.candidates), answers: [] };
-  renderExam();
-  element('exam-question').focus();
-});
-element('exam-close').addEventListener('click', () => {
-  exam = null;
-  renderExam();
-  element('exam-title').focus();
-});
-element('exam-repeat').addEventListener('click', () => {
-  if (!exam || exam.answers.length !== exam.questions.length) return;
-  const missed = exam.questions.filter((item, index) => item.answer !== exam?.answers[index]);
-  exam = { questions: shuffle(missed).map(item => ({ ...item, options: shuffle(item.options) })), answers: [] };
-  renderExam();
-  element('exam-question').focus();
-});
 
-function download(backup: boolean): void {
-  const data = exportCards(backup ? cards : selectedCards(libraryTopic.value), backup);
-  const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = backup ? 'memory-trainer-backup.json' : 'memory-trainer-cards.json';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function previewImport(): void {
-  const button = element('import-confirm');
-  button.hidden = !pendingImport?.added.length;
-  if (pendingImport) {
-    setText('import-summary', 'Добавится: ' + pendingImport.added.length
-      + '. Будет пропущено повторов: ' + pendingImport.duplicates + '.');
-  }
-}
-
-element('export-set').addEventListener('click', () => download(false));
-element('export-backup').addEventListener('click', () => download(true));
-let importText = '';
-let importRequest = 0;
-importFile.addEventListener('change', async () => {
-  const request = ++importRequest;
-  pendingImport = null;
-  previewImport();
-  const file = importFile.files?.[0];
-  setText('import-summary', file ? 'Читаем файл…' : '');
-  if (!file) return;
-  try {
-    const content = await file.text();
-    if (request !== importRequest) return;
-    importText = content;
-    pendingImport = prepareImport(content, cards, () => crypto.randomUUID());
-    previewImport();
-  } catch (error) {
-    if (request !== importRequest) return;
-    setText('import-summary', error instanceof Error ? error.message : 'Не удалось прочитать набор.');
-  }
-});
-element('import-confirm').addEventListener('click', () => {
-  if (!pendingImport) return;
-  // За время предпросмотра коллекция могла измениться. Сверяем дубликаты повторно.
-  const next = prepareImport(importText, cards, () => crypto.randomUUID());
-  if (!next.added.length) {
-    pendingImport = next;
-    previewImport();
-    return;
-  }
-  if (!saveCards([...cards, ...next.added])) return;
-  pendingImport = null;
-  importFile.value = '';
-  previewImport();
-  setText('import-summary', 'Добавлено: ' + next.added.length + '. Пропущено: ' + next.duplicates + '.');
+const examView = setupExamView(() => selectedCards(practiceTopic.value), () => practiceTopic.value !== ALL_TOPICS);
+setupExchangeView(() => cards, () => selectedCards(libraryTopic.value), saveCards, () => {
   showNotice('');
   renderList();
 });

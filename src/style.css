@@ -145,6 +145,22 @@ select { padding-right: 20px; }
 .form-error:empty { display: none; }
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px); gap: 13px; }
 .filters label { margin-bottom: 5px; }
+.practice-filters { margin-bottom: 14px; align-items: end; }
+.practice-filters .shuffle-toggle {
+  display: flex; align-items: center; gap: 8px; min-height: 43px; margin: 0;
+}
+/* Чекбокс не наследует размеры полноширинных текстовых полей. */
+.shuffle-toggle input { width: 18px; height: 18px; min-height: 0; margin: 0; flex: none; }
+.exam-panel { display: grid; gap: 10px; margin-top: 14px; overflow-wrap: anywhere; }
+.exam-panel > .actions:empty, .exam-panel > .actions:not(:has(button:not([hidden]))) { display: none; }
+#exam-start { justify-self: start; }
+#exam-options { display: grid; }
+#exam-options:empty { display: none; }
+#exam-options button { min-width: 0; text-align: start; white-space: pre-wrap; }
+#exam-review { margin: 0; padding-inline-start: 1.4rem; }
+#exam-review li + li { margin-top: 12px; }
+#exam-review strong, #exam-review span { display: block; white-space: pre-wrap; }
+.exam-incorrect { color: #982c22; }
 .list-summary { color: var(--muted); margin: 14px 0 10px; font-size: .9rem; }
 .card-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
 .card-item { display: flex; flex-direction: column; gap: 11px; padding: 20px; }

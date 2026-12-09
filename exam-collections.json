@@ -1,0 +1,47 @@
+[
+  {
+    "question": "Что вернёт find(), если ни один элемент не прошёл проверку?",
+    "answer": "undefined",
+    "topic": "Коллекции",
+    "wrongAnswers": [
+      "Пустой массив",
+      "null"
+    ]
+  },
+  {
+    "question": "Какой метод массива проверяет, что хотя бы один элемент удовлетворяет условию?",
+    "answer": "some()",
+    "topic": "Коллекции",
+    "wrongAnswers": [
+      "every()",
+      "filter()"
+    ]
+  },
+  {
+    "question": "Какой метод массива сводит элементы к одному значению, например к сумме?",
+    "answer": "reduce()",
+    "topic": "Коллекции",
+    "wrongAnswers": [
+      "map()",
+      "find()"
+    ]
+  },
+  {
+    "question": "Какой тип коллекции хранит только уникальные значения?",
+    "answer": "Set",
+    "topic": "Коллекции",
+    "wrongAnswers": [
+      "Array",
+      "Map"
+    ]
+  },
+  {
+    "question": "Как проверить, есть ли ключ в Map?",
+    "answer": "map.has(key)",
+    "topic": "Коллекции",
+    "wrongAnswers": [
+      "map.includes(key)",
+      "map.keys(key)"
+    ]
+  }
+]

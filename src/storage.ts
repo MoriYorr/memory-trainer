@@ -1,5 +1,5 @@
 import type { Card } from './types';
-import { CARD_LIMITS } from './trainer';
+import { CARD_LIMITS, validateWrongAnswers } from './trainer';
 
 export const STORAGE_KEY = 'memory-trainer:v1';
 
@@ -11,9 +11,12 @@ function isText(value: unknown, limit: number, required = true): value is string
   return typeof value === 'string' && value.length <= limit && (!required || value.trim().length > 0);
 }
 
-function isCard(raw: unknown): raw is Card {
+export function isCard(raw: unknown): raw is Card {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return false;
   const card = raw as Record<string, unknown>;
+  // Старые записи без вариантов остаются совместимыми с прежним localStorage.
+  if (typeof card.answer !== 'string') return false;
+  try { validateWrongAnswers(card.wrongAnswers, card.answer); } catch { return false; }
   return isText(card.id, 100)
     && isText(card.question, CARD_LIMITS.question)
     && isText(card.answer, CARD_LIMITS.answer)

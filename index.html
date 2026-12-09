@@ -34,6 +34,10 @@
           <p>Вспомни ответ, открой карточку и оцени себя.</p>
         </div>
 
+        <div class="filters">
+          <div><label for="practice-topic">Тема тренировки</label><select id="practice-topic"></select></div>
+          <label><input id="randomize" type="checkbox"> Перемешивать карточки</label>
+        </div>
         <div class="practice-grid">
           <div class="study-column">
             <section id="start-panel" class="study-card">
@@ -69,8 +73,21 @@
               <h2 id="result-title">Итог тренировки</h2>
               <p id="result-summary"></p>
               <div class="actions">
+                <button id="repeat-missed" class="secondary" type="button">Повторить ошибки тренировки</button>
                 <button id="result-all" class="primary" type="button">Начать заново</button>
                 <button id="result-difficult" class="secondary" type="button">Повторить трудные</button>
+              </div>
+            </section>
+            <section class="surface form-panel" aria-labelledby="exam-title">
+              <h2 id="exam-title" tabindex="-1">Мини-экзамен</h2>
+              <p id="exam-status" role="status"></p>
+              <button id="exam-start" class="primary" type="button">Начать экзамен</button>
+              <h3 id="exam-question" tabindex="-1" hidden></h3>
+              <div id="exam-options" class="actions"></div>
+              <ul id="exam-review" hidden></ul>
+              <div class="actions">
+                <button id="exam-repeat" class="secondary" type="button" hidden>Повторить ошибки экзамена</button>
+                <button id="exam-close" class="text-button" type="button" hidden>Закрыть экзамен</button>
               </div>
             </section>
           </div>
@@ -109,6 +126,14 @@
           <textarea id="field-answer" maxlength="600" rows="3" required></textarea>
           <label for="field-topic">Тема <span class="optional">(необязательно)</span></label>
           <input id="field-topic" type="text" maxlength="40">
+          <details id="wrong-answers">
+            <summary>Варианты для экзамена</summary>
+            <p>Заполни оба неверных варианта, чтобы включить карточку в экзамен.</p>
+            <label for="wrong-first">Первый неверный вариант</label>
+            <textarea id="wrong-first" maxlength="600" rows="2"></textarea>
+            <label for="wrong-second">Второй неверный вариант</label>
+            <textarea id="wrong-second" maxlength="600" rows="2"></textarea>
+          </details>
           <p id="form-error" class="form-error" role="alert"></p>
           <div class="actions">
             <button type="submit" class="primary">Сохранить</button>
@@ -125,6 +150,18 @@
             <option value="difficult">Трудные</option>
             <option value="mastered">Выученные</option>
           </select></div>
+        </div>
+        <div class="surface form-panel">
+          <label for="library-topic">Тема набора</label>
+          <select id="library-topic"></select>
+          <div class="actions">
+            <button id="export-set" class="secondary" type="button">Выгрузить набор JSON</button>
+            <button id="export-backup" class="secondary" type="button">Резервная копия с прогрессом</button>
+          </div>
+          <label for="import-file">Загрузить набор или резервную копию</label>
+          <input id="import-file" type="file" accept=".json,application/json">
+          <p id="import-summary" role="status"></p>
+          <button id="import-confirm" class="primary" type="button" hidden>Добавить карточки</button>
         </div>
         <p id="list-summary" class="list-summary" aria-live="polite"></p>
         <div id="card-list" class="card-list"></div>

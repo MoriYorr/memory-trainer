@@ -2,6 +2,8 @@ export interface CardInput {
   question: string;
   answer: string;
   topic: string;
+  // Дополнительные варианты для экзамена. Старые карточки могут их не содержать.
+  wrongAnswers?: string[];
 }
 
 export interface Card extends CardInput {
@@ -24,4 +26,6 @@ export interface Session {
   remaining: string[];
   answered: number;
   remembered: number;
+  // Храним идентификаторы ошибок текущего прохода для отдельного повтора.
+  missed: string[];
 }

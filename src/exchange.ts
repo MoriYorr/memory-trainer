@@ -1,8 +1,13 @@
+// МОДУЛЬ: проверка импортируемого JSON и подготовка экспортируемых файлов.
+// Функции чистые: они не читают файлы сами и не меняют коллекцию в приложении.
 import { createCard, normalize, validateInput } from './trainer';
 import { isCard } from './storage';
 import type { Card } from './types';
 
-// Сначала проверяем весь файл, затем интерфейс записывает набор одним действием.
+// Разбирает JSON, проверяет карточки и готовит список добавления.
+// existing нужен для поиска повторов, createId передаёт способ создания ID.
+// Если хотя бы одна строка файла некорректна, выбрасываем ошибку с её номером,
+// чтобы вызывающая сторона не сохранила половину файла.
 export function prepareImport(json: string, existing: Card[], createId: () => string) {
   let raw: unknown;
   try { raw = JSON.parse(json); } catch { throw new Error('Файл содержит некорректный JSON.'); }
@@ -46,7 +51,8 @@ export function prepareImport(json: string, existing: Card[], createId: () => st
   return { added, duplicates };
 }
 
-// Общий формат для обмена наборами. Резервная копия также содержит счётчики.
+// Превращает карточки в красиво отформатированный JSON.
+// Обычный набор содержит учебный материал; резервная копия дополнительно сохраняет прогресс.
 export function exportCards(cards: Card[], backup: boolean): string {
   const data = backup ? cards : cards.map(({ question, answer, topic, wrongAnswers }) =>
     ({ question, answer, topic, wrongAnswers }));

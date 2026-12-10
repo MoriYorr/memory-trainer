@@ -1,4 +1,6 @@
-// Правила тренировки и проверки карточек. Эти функции работают с данными без DOM и localStorage.
+// МОДУЛЬ: предметные правила карточек и обычной тренировки.
+// Функции здесь принимают данные и возвращают результат. Они не обращаются к HTML
+// или localStorage, поэтому их проще читать и отдельно проверять.
 import type { Card, CardInput, CardStatus, Mode, Rating, Session } from './types';
 
 // Минимальная серия правильных самооценок для статуса «Выучена».
@@ -11,12 +13,15 @@ export const CARD_LIMITS = {
   topic: 40,
 };
 
-// Поиск и сравнение игнорируют регистр, пробелы по краям и повторяющиеся пробелы внутри.
+// Приводит строку к единому виду для поиска и сравнения.
+// Например, «  TypeScript  » и «typescript» после нормализации совпадают.
 export function normalize(text: string): string {
   return text.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-// Проверяем поля и дубликаты. При редактировании исключаем из сравнения саму карточку.
+// Очищает и проверяет ввод формы до создания/обновления карточки.
+// editingId позволяет сохранить прежний вопрос при редактировании самой карточки,
+// но запрещает создать такой же вопрос для другой карточки.
 export function validateInput(input: CardInput, cards: Card[], editingId?: string): CardInput {
   const clean = {
     question: input.question.trim(),
@@ -36,12 +41,15 @@ export function validateInput(input: CardInput, cards: Card[], editingId?: strin
   return wrongAnswers ? { ...clean, wrongAnswers } : clean;
 }
 
-// Новая карточка начинается без попыток и ошибок.
+// Превращает проверенный пользовательский ввод в новую карточку.
+// В начале обучения счётчики попыток, ошибок и серия равны нулю.
 export function createCard(input: CardInput, id: string): Card {
   return { ...input, id, attempts: 0, mistakes: 0, streak: 0 };
 }
 
-// Правки темы и вариантов экзамена сохраняют прогресс. При изменении вопроса или ответа прогресс сбрасывается.
+// Создаёт новую версию редактируемой карточки с тем же ID.
+// Если изменились вопрос или ответ, прежняя статистика больше не описывает знания
+// пользователя об обновлённом содержимом, поэтому прогресс начинается заново.
 export function editCard(card: Card, input: CardInput): Card {
   if (card.question !== input.question || card.answer !== input.answer) {
     // Новая формулировка требует новой проверки знаний.
@@ -50,7 +58,9 @@ export function editCard(card: Card, input: CardInput): Card {
   return { ...card, ...input, wrongAnswers: input.wrongAnswers };
 }
 
-// Любая оценка увеличивает число попыток. Ошибка увеличивает счётчик ошибок и прерывает серию.
+// Возвращает карточку с учётом новой самооценки.
+// Обе оценки увеличивают attempts; «Не помню» дополнительно увеличивает mistakes
+// и сбрасывает серию remembered, а «Помню» увеличивает серию.
 export function rateCard(card: Card, rating: Rating): Card {
   const remembered = rating === 'remembered';
   return {
@@ -61,14 +71,17 @@ export function rateCard(card: Card, rating: Rating): Card {
   };
 }
 
-// Статус вычисляется из счётчиков. Успешная серия может вывести карточку из трудных.
+// Вычисляет видимый статус карточки по её истории.
+// Две успешные оценки подряд дают mastered; любая ошибка оставляет карточку difficult,
+// остальные карточки считаются новыми или находящимися в процессе.
 export function getCardStatus(card: Card): CardStatus {
   if (card.streak >= MASTERY_STREAK) return 'mastered';
   if (card.mistakes > 0) return 'difficult';
   return card.attempts === 0 ? 'new' : 'learning';
 }
 
-// Считаем показатели для переданной подборки, в том числе для одной темы.
+// Подсчитывает сводные показатели для коллекции или одной выбранной темы.
+// Процент показывает долю карточек со статусом mastered, а не процент правильных ответов.
 export function getProgress(cards: Card[]) {
   const mastered = cards.filter(card => getCardStatus(card) === 'mastered').length;
   return {
@@ -80,7 +93,8 @@ export function getProgress(cards: Card[]) {
   };
 }
 
-// Fisher–Yates перемешивает копию массива, сохраняя исходную коллекцию.
+// Перемешивает копию массива алгоритмом Fisher–Yates.
+// Возвращает новый порядок и не меняет исходный массив карточек.
 export function shuffle<T>(items: T[]): T[] {
   const shuffled = [...items];
   for (let index = shuffled.length - 1; index > 0; index--) {
@@ -90,7 +104,9 @@ export function shuffle<T>(items: T[]): T[] {
   return shuffled;
 }
 
-// Формируем очередь ID. Обычный режим начинает с трудных, специальный включает только их.
+// Создаёт состояние нового прохода тренировки.
+// Режим all включает все карточки и ставит трудные в начало; режим difficult
+// формирует очередь только из трудных. randomize перемешивает карточки внутри групп.
 export function createSession(cards: Card[], mode: Mode, randomize = false): Session {
   const difficult = cards.filter(card => getCardStatus(card) === 'difficult');
   const others = mode === 'all' ? cards.filter(card => getCardStatus(card) !== 'difficult') : [];
@@ -99,7 +115,8 @@ export function createSession(cards: Card[], mode: Mode, randomize = false): Ses
   return { remaining: remaining.map(card => card.id), answered: 0, remembered: 0, missed: [] };
 }
 
-// Фильтр по статусу применяется одновременно с поиском по вопросу, ответу и теме.
+// Ищет карточки по тексту и статусу.
+// Текст запроса ищется сразу в вопросе, ответе и теме; пустая строка подходит всем.
 export function findCards(cards: Card[], query: string, filter: CardStatus | 'all'): Card[] {
   const search = normalize(query);
   return cards.filter(card => {
@@ -109,7 +126,9 @@ export function findCards(cards: Card[], query: string, filter: CardStatus | 'al
 }
 
 
-// Одинаковая проверка для формы, JSON и localStorage держит варианты теста согласованными.
+// Проверяет два неверных варианта ответа для мини-экзамена.
+// Функция используется при вводе формы, импорте и чтении сохранённых данных,
+// поэтому правила для вариантов одинаковы во всём приложении.
 export function validateWrongAnswers(raw: unknown, answer: string): string[] | undefined {
   if (raw === undefined) return undefined;
   if (!Array.isArray(raw) || raw.length !== 2) {

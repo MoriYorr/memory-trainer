@@ -1,3 +1,5 @@
+<!-- Главный HTML-файл: задаёт доступные разделы, поля и контейнеры приложения.
+     Динамическое поведение подключено модулем src/main.ts, внешний вид — src/style.css. -->
 <!doctype html>
 <html lang="ru">
 <head>
@@ -91,6 +93,7 @@
               <button id="exam-start" class="primary" type="button">Начать экзамен</button>
               <h3 id="exam-question" tabindex="-1" hidden></h3>
               <div id="exam-options" class="actions"></div>
+              <button id="exam-details" class="text-button exam-details" type="button" aria-controls="exam-review" aria-expanded="false" hidden>Посмотреть подробности</button>
               <ul id="exam-review" hidden></ul>
               <div class="actions">
                 <button id="exam-repeat" class="secondary" type="button" hidden>Повторить ошибки экзамена</button>

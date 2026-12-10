@@ -1,3 +1,5 @@
+<!-- Главный HTML-файл: задаёт доступные разделы, поля и контейнеры приложения.
+     Динамическое поведение подключено модулем src/main.ts, внешний вид — src/style.css. -->
 <!doctype html>
 <html lang="ru">
 <head>
@@ -6,8 +8,8 @@
   <meta name="theme-color" content="#f7f8fc">
   <title>Вспомни — тренажёр карточек</title>
   <meta name="description" content="Создавай карточки и повторяй то, что ещё не запомнил.">
-  <script type="module" crossorigin src="./assets/index-on5MzJ7R.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CSjlOjHJ.css">
+  <script type="module" crossorigin src="./assets/index-CZbHEsXF.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-D_-jV6YK.css">
 </head>
 <body>
   <!-- Навигация между тренировкой и карточками. -->
@@ -93,6 +95,7 @@
               <button id="exam-start" class="primary" type="button">Начать экзамен</button>
               <h3 id="exam-question" tabindex="-1" hidden></h3>
               <div id="exam-options" class="actions"></div>
+              <button id="exam-details" class="text-button exam-details" type="button" aria-controls="exam-review" aria-expanded="false" hidden>Посмотреть подробности</button>
               <ul id="exam-review" hidden></ul>
               <div class="actions">
                 <button id="exam-repeat" class="secondary" type="button" hidden>Повторить ошибки экзамена</button>
